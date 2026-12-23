@@ -1,0 +1,14 @@
+{
+  "name": "blackspine-keep",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"tests/*.test.*\""
+  },
+  "devDependencies": {
+    "@fontsource/forum": "*",
+    "esbuild": "*",
+    "puppeteer-core": "*",
+    "three": "0.180.0"
+  }
+}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Blackspine Keep</title>
+<meta name="claude:search" content="Браузерная 2.5D игра-платформер в тёмном фэнтези: рыцарь поднимается по восьми этажам готической башни, рубит и жжёт паутину, сражается с гигантскими пауками и королевой на крыше. Dark fantasy side-scrolling action platformer with a knight, torchlight, spiders and a boss.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTS*/
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#050a16;color:#e9e2d2;font:17px/1.45 Forum,Georgia,serif;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.main{min-width:220px;min-height:54px;padding:10px 30px;font-size:23px;color:#1a0c04;background:linear-gradient(#ffc873,#d9772a);border:0;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);transition:filter .15s,transform .15s}
+.main:hover,.main:focus-visible{filter:brightness(1.18);transform:scale(1.03);outline:0}
+.ghost{min-height:44px;padding:8px 20px;background:#0b1326c0;border:1px solid #5a6a90;border-radius:3px}.ghost:hover,.ghost:focus-visible{background:#22305a;outline:0;border-color:#ffc873}
+.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:20px;background:radial-gradient(#050a1688,#03060ee6)}
+.screen h2{font-weight:400;font-size:clamp(38px,7vw,72px);line-height:1;margin:0;text-shadow:0 3px 26px #000}.screen p{margin:0;max-width:46ch}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#title{align-items:flex-start;justify-content:center;text-align:left;padding:4vh 6vw;background-size:cover;background-position:72% 50%}
+#title::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#04091af2,#04091a99 38%,transparent 62%)}#title>*{position:relative}
+h1{font-weight:400;font-size:clamp(50px,8.4vw,116px);line-height:.88;margin:0;color:#f6e6c4;text-shadow:0 0 44px #ff8a3088,0 4px 10px #000}
+#title p{font-size:20px;max-width:34ch;text-shadow:0 1px 8px #000}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;font-size:17px}dt{color:#ffc873;white-space:nowrap}dd{margin:0}
+#loading{width:260px}#loading i{display:block;height:5px;margin-top:8px;background:#26345c}#bar{display:block;height:100%;width:0;background:#ffb050;transition:width .2s}
+#best{color:#b9c4e2;min-height:1.4em}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;text-shadow:0 2px 5px #000,0 0 3px #000}
+#top{position:absolute;left:22px;top:18px;display:grid;gap:10px}
+#hearts{display:flex;gap:5px}#hearts svg{width:31px;fill:#e2263a;stroke:#ffb0a0;stroke-width:1.3;filter:drop-shadow(0 0 7px #ff203088)}#hearts .off{fill:#0a0f1ecc;stroke:#6a7494;filter:none}
+#loot{display:flex;gap:18px;align-items:center;font-size:23px}#loot span{display:flex;gap:7px;align-items:center}#loot svg{width:23px;height:23px}#key{transition:opacity .3s}#key.off{opacity:.25;filter:grayscale(1)}
+#right{position:absolute;right:22px;top:16px;text-align:right;font-size:25px;line-height:1.1;display:flex;gap:14px;align-items:flex-start}#floor small{display:block;font-size:16px;color:#b9c4e2;margin-top:3px}
+#pauseBtn{pointer-events:auto;width:44px;height:44px;background:#0b132699;border:1px solid #5a6a90;border-radius:3px;font:700 15px sans-serif;letter-spacing:2px;padding:0 0 0 2px}
+#toast{position:absolute;left:50%;bottom:5.5vh;translate:-50% 12px;opacity:0;transition:.35s;padding:10px 26px;font-size:20px;max-width:min(90vw,660px);text-align:center;background:linear-gradient(90deg,transparent,#050a16d9 14%,#050a16d9 86%,transparent)}#toast.on{opacity:1;translate:-50% 0}
+#prompt{position:absolute;left:50%;bottom:calc(5.5vh + 60px);translate:-50% 0;opacity:0;transition:opacity .15s;padding:5px 18px;font-size:21px;color:#ffe2ae;background:#0b1326d9;border:1px solid #c08a48;border-radius:3px}#prompt.on{opacity:1}
+#banner{position:absolute;left:0;right:0;top:19vh;text-align:center;font-size:clamp(36px,6vw,66px);line-height:1;opacity:0;color:#f6e6c4}#banner small{display:block;font-size:22px;color:#ffc873;margin-bottom:8px}#banner.on{animation:ban 3.6s ease both}@keyframes ban{0%{opacity:0;letter-spacing:.16em}18%,70%{opacity:1;letter-spacing:.02em}100%{opacity:0}}
+#boss{position:absolute;left:50%;top:84px;translate:-50% 0;width:min(560px,80vw);text-align:center;font-size:23px;opacity:0;transition:opacity .6s}#boss.on{opacity:1}#boss i{display:block;height:13px;margin-top:5px;padding:2px;background:#0a0716e6;border:1px solid #9a78c8}#bossbar{display:block;height:100%;background:linear-gradient(#f07aff,#8a1fd0);transition:width .2s}
+#stats{display:flex;flex-wrap:wrap;gap:14px 34px;justify-content:center;font-size:17px;color:#b9c4e2}#stats b{display:block;font-weight:400;font-size:36px;line-height:1.1;color:#ffd592}
+#pad{display:none}.touch #pad{display:block}body:not([data-mode=play]) #pad{display:none}
+#pad button{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;background:#0b132699;border:1px solid #8a9ac8;font-size:16px;touch-action:none}#pad button:active{background:#c0742ecc}
+.touch #toast{bottom:auto;top:92px;font-size:17px}.touch #prompt{bottom:170px}
+@media(max-width:700px),(max-height:480px){#hearts svg{width:23px}#top{left:12px;top:10px;gap:5px}#right{right:12px;top:10px;font-size:18px}#loot{font-size:18px;gap:12px}dl{font-size:15px;gap:3px 12px}#title{gap:12px}#title p{font-size:16px}#title::before{background:#04091aa8}}
+.touch dl{display:none}@media(max-height:560px){h1{font-size:15vh}#title{gap:10px}#title p{max-width:46ch}}
+</style>
+</head>
+<body data-mode="title">
+<canvas id="game" aria-label="Игровое поле"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="hearts" role="img"></div>
+    <div id="loot">
+      <span title="Монеты"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e8a530" stroke="#ffe09a" stroke-width="2"/><path d="M12 6l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#8a5210"/></svg><b id="coins" style="font-weight:400">0</b></span>
+      <span title="Кристаллы"><svg viewBox="0 0 24 24"><path d="M12 1l6 8-6 14L6 9z" fill="#4aa8ff" stroke="#c8e8ff" stroke-width="1.3"/><path d="M6 9h12M12 1v22" stroke="#d8f0ff" stroke-width=".8"/></svg><b id="crystals" style="font-weight:400">0</b></span>
+      <span id="key" class="off" title="Ключ"><svg viewBox="0 0 24 24" fill="none" stroke="#ffc850" stroke-width="2.6"><circle cx="7.500" cy="7.500" r="5"/><path d="M11 11l10 10M17 17l3-3M14 14l2.500-2.500"/></svg></span>
+    </div></div>
+  <div id="right"><div id="floor"></div><button id="pauseBtn" aria-label="Пауза">II</button></div>
+  <div id="boss">Королева Чёрного Шипа<i><span id="bossbar"></span></i></div>
+  <div id="banner"></div><div id="prompt"></div><div id="toast" role="status"></div>
+  <div id="pad">
+    <button data-k="left" style="left:16px;bottom:52px" aria-label="Влево">◀</button><button data-k="right" style="left:138px;bottom:52px" aria-label="Вправо">▶</button><button data-k="up" style="left:77px;bottom:92px" aria-label="Вверх">▲</button><button data-k="down" style="left:77px;bottom:16px" aria-label="Вниз">▼</button>
+    <button data-k="sword" style="right:88px;bottom:16px">Меч</button><button data-k="jump" style="right:16px;bottom:52px">Прыг</button><button data-k="fire" style="right:88px;bottom:92px">Огонь</button><button data-k="roll" style="right:160px;bottom:40px">Рывок</button><button data-k="use" style="right:16px;bottom:128px">Взять</button>
+  </div>
+</div>
+<section class="screen" id="title">
+  <h1>Blackspine<br>Keep</h1>
+  <p>Восемь этажей, оплетённых паутиной. Каждая нить ведёт к своему пауку. Руби — и он проснётся. Жги — и пройдёшь в тишине.</p>
+  <div id="loading"><span id="load">Башня пробуждается…</span><i><span id="bar"></span></i></div>
+  <button class="main" id="start" hidden>Войти в башню</button>
+  <dl><dt>A D</dt><dd>идти</dd><dt>W S</dt><dd>лестницы</dd><dt>Пробел</dt><dd>прыжок</dd><dt>J или мышь</dt><dd>меч, три удара подряд</dd><dt>F, держать</dt><dd>факел: свет, поджог, пугает паучат</dd><dt>Shift</dt><dd>перекат сквозь атаки</dd><dt>E</dt><dd>порталы и сундуки</dd></dl>
+  <div id="best"></div>
+</section>
+<section class="screen" id="pause" hidden><h2>Пауза</h2><button class="main" id="resume">Продолжить</button><div class="row"><button class="ghost" id="mute">Звук: вкл</button><button class="ghost" id="restart">Начать заново</button></div><p>J — меч, F — факел, Shift — перекат, E — действие, M — звук</p></section>
+<section class="screen" id="dead" hidden><h2>Башня забрала вас</h2><p>Вы очнётесь у входа на последний достигнутый этаж. Добыча останется при вас.</p><button class="main" id="revive">Подняться</button></section>
+<section class="screen" id="won" hidden><h2>Вы вырвались из башни</h2><div id="stats"></div><button class="main" id="again">Пройти ещё раз</button></section>
+<script>/*GAME*/</script>
+</body>
+</html>

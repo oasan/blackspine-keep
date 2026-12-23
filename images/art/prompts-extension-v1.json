@@ -1,0 +1,37 @@
+{
+  "method": "built-in image_gen",
+  "assets": [
+    {
+      "file": "torch-v1.png",
+      "references": [
+        "Готическая башня Blackspine Keep.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Transparent 2D game prop sprite: ONE burning medieval handheld torch. Reference image is STYLE REFERENCE ONLY. Match dark fantasy painterly gothic game style, textured worn wood, dark iron bindings, tightly wrapped fuel head, vivid compact amber and golden flame with a few tiny sparks. Vertical upright shaft, flame at top, grip near lower quarter, slender proportions, total height about four times maximum flame width. Full object isolated with transparent alpha background, enough margin so flame is not clipped. No character, hand, ground, scene, shadow backdrop, labels, text or extra props. Readable at 40 pixels tall. Flame belongs only at the very top of the wooden shaft, not on handle."
+    },
+    {
+      "file": "sword-v1.png",
+      "references": [
+        "Готическая башня Blackspine Keep.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Transparent 2D game prop sprite: ONE medieval one-handed straight steel longsword matching painterly gothic dark fantasy reference. Strict flat side elevation; blade straight vertical POINT UP, grip and pommel DOWN. Weathered silver-blue steel blade with clear edge highlights, dark bronze simple crossguard, burgundy leather-wrapped grip, small steel pommel. Narrow practical silhouette, total height about five times crossguard width. Full blade and pommel visible, isolated on genuine transparent alpha. Readable at 45 pixels tall. No holder, no hands, no character, ground, backdrop, glow aura, scene, labels, text, second weapon, or sprite sheet."
+    },
+    {
+      "file": "hero-trapped-v1.png",
+      "references": [
+        "images/art/hero-v1.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. Edit this transparent full-body hero sprite by ADDING SPIDER SILK ONLY. Keep EXACT same knight identity, armor, helmet, blue eye slit, burgundy cape, orientation facing right, body pose, feet, empty extended right hand, image framing, silhouette scale and lighting. Add dense pale silver-gray tangled spider silk winding around torso, left arm, hips and both thighs, a few fine threads over boots. Keep helmet eyes unobstructed. Keep extended right palm uncovered and free for a separate torch overlay. Silk restrains limbs without adding any new pose, surrounding curtain, or environment. Preserve original true transparency around hero. No weapons, no flame, no background, no scene, no text. Full body unchanged with same margins. This is an alternate state of exactly the existing game character."
+    },
+    {
+      "file": "ladder-v1.png",
+      "references": [
+        "Готическая башня Blackspine Keep.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Transparent 2D game environment prop sprite: ONE straight vertical medieval wooden ladder matching reference painterly gothic dark fantasy. Two parallel worn oak side rails, twelve evenly spaced wooden horizontal rungs, dark iron joints, splintered wood grain and muted warm highlights. Strict front elevation, no perspective, NO lean or rotation. Full ladder with both top and bottom visible, slim width approximately one fifth its height. Symmetric, clear rung silhouettes at target 28 by 158 pixels. Isolated genuine transparent background behind all gaps and outside. No wall, platform, character, spider, rope, plants, web, scenery, floor, labels, text or extra objects."
+    }
+  ]
+}

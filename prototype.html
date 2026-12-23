@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blackspine Keep — прототип</title>
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header><div><p class="eyebrow">ГОТИЧЕСКАЯ БАШНЯ · 8 ЭТАЖЕЙ</p><h1>Blackspine Keep</h1></div><div class="header-actions"><button id="art-toggle" type="button" aria-pressed="true" disabled>Графика: загрузка…</button><button id="restart" type="button">Начать заново <span>R</span></button></div></header>
+    <section class="game-frame" aria-label="Игра">
+      <div class="hud"><span id="health">♥ ♥ ♥ ♥ ♥</span><span id="objective">Найдите ключ на 4-м этаже</span><span id="floor">Этаж 1 / 8</span></div>
+      <canvas id="game" width="960" height="600" tabindex="0" aria-label="Башня. Движение стрелками или WASD, меч — пробел, факел — F, портал — E."></canvas>
+      <div class="message" id="message" role="status">Лестницы ведут вверх. Паутина передаёт вибрации своему пауку.</div>
+    </section>
+    <footer><div><kbd>A</kbd><kbd>D</kbd> ходить <kbd>W</kbd><kbd>S</kbd> лестницы</div><div><kbd>Space</kbd> меч <kbd>F</kbd> держать факел <kbd>E</kbd> портал / выход</div><div class="hint">В паутине меч не работает · поджог обжигает героя</div></footer>
+    <div class="touch-controls" aria-label="Сенсорное управление"><button data-key="a" aria-label="Влево">←</button><button data-key="d" aria-label="Вправо">→</button><button data-key="w" aria-label="Вверх">↑</button><button data-key="s" aria-label="Вниз">↓</button><button data-key=" " aria-label="Меч">Меч</button><button data-key="f" aria-label="Факел">Огонь</button><button data-key="e" aria-label="Портал">E</button></div>
+  </main>
+  <script src="js/world.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

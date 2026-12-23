@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b1018; color: #d8d3c9; font: 14px system-ui, sans-serif; }
+.game-shell { width: min(100% - 40px, 1120px); margin: 28px auto; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+.header-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+button:disabled { opacity: 0.5; cursor: wait; }
+#art-toggle[aria-pressed="true"] { border-color: #8a795b; color: #e2cfaa; }
+.eyebrow { color: #8d9bac; font-size: 10px; letter-spacing: 3px; margin: 0 0 8px; }
+h1 { font: 32px Georgia, serif; margin: 0; color: #e8d8b4; }
+button { background: #1b2531; color: #d8d3c9; border: 1px solid #364352; padding: 11px 15px; cursor: pointer; border-radius: 5px; }
+button:hover { background: #2c3a48; }
+button span { color: #8d9bac; margin-left: 12px; }
+.game-frame { overflow: hidden; border: 1px solid #364352; border-radius: 8px; box-shadow: 0 24px 70px #0008; background: #101925; }
+.hud { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 14px 20px; font-size: 13px; }
+#health { color: #eb7778; white-space: nowrap; letter-spacing: 3px; }
+#objective { color: #c9b78d; text-align: center; }
+#floor { white-space: nowrap; color: #9caec3; }
+canvas { display: block; width: 100%; height: auto; outline: none; touch-action: none; }
+canvas:focus-visible { outline: 2px solid #9c87db; outline-offset: -2px; }
+.message { padding: 12px 20px; min-height: 43px; color: #b6c2ce; font-size: 13px; border-top: 1px solid #26313c; }
+footer { display: flex; flex-wrap: wrap; gap: 14px 25px; margin-top: 18px; color: #9ca9b7; font-size: 12px; align-items: center; }
+kbd { display: inline-block; background: #1c2733; padding: 4px 7px; border-radius: 3px; color: #e5dfd2; margin-right: 3px; font: 11px monospace; }
+.hint { margin-left: auto; color: #c6a878; }
+.touch-controls { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.touch-controls button { touch-action: none; user-select: none; min-width: 44px; }
+@media (max-width: 650px) { .game-shell { width: calc(100% - 16px); margin: 14px auto; } header { align-items: flex-start; flex-direction: column; } .header-actions { justify-content: flex-start; } h1 { font-size: 24px; } .eyebrow { letter-spacing: 1px; } .hud { padding: 10px; font-size: 10px; } #health { letter-spacing: 0; } header button { font-size: 11px; padding: 8px; } .hint { margin-left: 0; } }

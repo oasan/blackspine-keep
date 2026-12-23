@@ -1,0 +1,26 @@
+{
+  "method": "built-in image_gen",
+  "reference": "Готическая башня Blackspine Keep.png",
+  "assets": [
+    {
+      "file": "room-v1.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept. Asset type: empty 2D side-view gothic dungeon room background for browser game. Input image is STYLE REFERENCE ONLY. Match its painterly dark fantasy stone masonry, cold moonlit blue shadows and amber accents. Generate a WIDE LANDSCAPE background, aspect 3:1. A SINGLE EMPTY ROOM, no stacked floors. Orthographic straight-on side view, rough dark stone arches, distant blue-black openings, heavy vertical columns, hanging chains and empty iron cages. Clear horizontal lower edge for walking. No characters, spiders, webs, ladders, portals, flame, text, HUD, items. Keep center spacious and dark enough to read small character sprites. Detailed hand-painted game illustration like the reference, not pixel art, no perspective floor depth. Room spans entire image width, no outer margins."
+    },
+    {
+      "file": "hero-v1.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Asset type: single transparent 2D game character sprite. Input image STYLE REFERENCE ONLY. Generate ONE full-body gothic adventurer facing RIGHT in strict side view, helmet with narrow blue eye slit, worn dark steel armor, leather straps, short burgundy cape, both boots on same horizontal ground baseline, standing alert with a slight stride. Right forearm held forward with EMPTY HAND so game can draw sword or torch separately. NO WEAPONS, no torch, no fire. Match the reference painterly dark fantasy textured style, cold steel highlights and restrained warm edges. Strong legible silhouette at 60 pixels tall. Centered full body fills most image height with 8% transparent padding; feet near bottom, no cutoffs. Real transparent alpha background, no floor, no shadow backdrop, no scene, no text, no extra characters. Single pose, not a sheet."
+    },
+    {
+      "file": "spider-v1.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Asset type: single transparent 2D giant spider game sprite. Input image STYLE REFERENCE ONLY. ONE menacing giant hairy black spider with burgundy highlights, angular long eight legs spread sideways, front-facing head with clustered red luminous eyes, dark chitin fangs. Match reference spiders closely, painterly detailed dark fantasy monster, game side-view elevation (not top-down), feet all near one horizontal baseline. Broad low silhouette, width approximately 1.8 times height. Entire spider including all eight leg tips visible and centered with 8% transparent padding. Real transparent alpha background, no surrounding glow fog, no floor, no webs, no backdrop, no text, no extra creatures. Readable at width 115 pixels, single pose not a sheet."
+    },
+    {
+      "file": "web-v1.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Asset type: transparent upright spiderweb obstacle for 2D gothic game. Input image STYLE REFERENCE ONLY. ONE dense irregular vertical curtain of spider silk, pale silver-gray thin strands, thick tangled supporting fibers, delicate interwoven threads and torn openings. Like webs spanning floor-to-ceiling in reference. Rectangular upright overall silhouette about 0.8 width to height. Strands anchor at four corners, dense edges and more open central region so trapped hero remains visible. Painterly dark fantasy, fine wispy thread details, not a neat concentric Halloween wheel. Real transparent alpha behind all holes, no stone, no spider, no frame, no flames, no objects, no text. Centered with narrow transparent padding."
+    }
+  ]
+}
