@@ -43,7 +43,7 @@ const grade = new ShaderPass({
 }); composer.addPass(grade);
 
 let quality = Math.min(devicePixelRatio, 1.75);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(quality); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (glow) glow.scale.value = shine.scale.value = h * quality / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(quality); composer.setSize(w, h); camera.aspect = w / h; if (w > h && document.body.classList.contains('touch')) camera.setViewOffset(w, h, 0, h * .11, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); if (glow) glow.scale.value = shine.scale.value = h * quality / (2 * Math.tan(camera.fov * Math.PI / 360)); }
 let glow, shine, tower, hero, trail, spiders = new Map(), items = new Map(), shots = new Map(), webs = [], webFires = [];
 let state = createWorld(), mode = 'title', time = 0, stop = 0, shake = 0, hurt = 0, fade = 1, dangerT = 0, flash = 0;
 const cam = { x: -6, y: 4, look: 0, zoom: 1 };

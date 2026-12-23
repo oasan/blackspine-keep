@@ -10,7 +10,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#050a16;color:#e9e2d2;font:17px/1.45 Forum,Georgia,serif;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-button{font:inherit;color:inherit;cursor:pointer}
+button{-webkit-tap-highlight-color:transparent;font:inherit;color:inherit;cursor:pointer}
 .main{min-width:220px;min-height:54px;padding:10px 30px;font-size:23px;color:#1a0c04;background:linear-gradient(#ffc873,#d9772a);border:0;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);transition:filter .15s,transform .15s}
 .main:hover,.main:focus-visible{filter:brightness(1.18);transform:scale(1.03);outline:0}
 .ghost{min-height:44px;padding:8px 20px;background:#0b1326c0;border:1px solid #5a6a90;border-radius:3px}.ghost:hover,.ghost:focus-visible{background:#22305a;outline:0;border-color:#ffc873}
@@ -35,9 +35,15 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;font-size:1
 #banner{position:absolute;left:0;right:0;top:19vh;text-align:center;font-size:clamp(36px,6vw,66px);line-height:1;opacity:0;color:#f6e6c4}#banner small{display:block;font-size:22px;color:#ffc873;margin-bottom:8px}#banner.on{animation:ban 3.6s ease both}@keyframes ban{0%{opacity:0;letter-spacing:.16em}18%,70%{opacity:1;letter-spacing:.02em}100%{opacity:0}}
 #boss{position:absolute;left:50%;top:84px;translate:-50% 0;width:min(560px,80vw);text-align:center;font-size:23px;opacity:0;transition:opacity .6s}#boss.on{opacity:1}#boss i{display:block;height:13px;margin-top:5px;padding:2px;background:#0a0716e6;border:1px solid #9a78c8}#bossbar{display:block;height:100%;background:linear-gradient(#f07aff,#8a1fd0);transition:width .2s}
 #stats{display:flex;flex-wrap:wrap;gap:14px 34px;justify-content:center;font-size:17px;color:#b9c4e2}#stats b{display:block;font-weight:400;font-size:36px;line-height:1.1;color:#ffd592}
+/* Сенсорные кнопки: 5 в ряд + отступы всегда помещаются по ширине */
+.touch{--b:min(62px,(100vw - 66px)/5);--rows:3}
 #pad{display:none}.touch #pad{display:block}body:not([data-mode=play]) #pad{display:none}
-#pad button{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;background:#0b132699;border:1px solid #8a9ac8;font-size:16px;touch-action:none}#pad button:active{background:#c0742ecc}
-.touch #toast{bottom:auto;top:92px;font-size:17px}.touch #prompt{bottom:170px}
+#pad div{position:absolute;bottom:14px;display:grid;gap:8px;grid-auto-rows:var(--b)}
+#move{left:14px;grid-template:repeat(2,var(--b))/repeat(3,var(--b));grid-template-areas:"l u r" "l d r";align-items:center}
+#act{right:14px;grid-template-columns:repeat(2,var(--b));grid-template-areas:". use" "fire roll" "sword jump"}
+#pad button{pointer-events:auto;width:var(--b);height:var(--b);padding:0;border-radius:50%;background:#0b132699;border:1px solid #8a9ac8;font-size:calc(var(--b)*.26);touch-action:none}#pad button:active{background:#c0742ecc}
+.touch #toast{bottom:auto;top:calc(19vh + 100px);width:max-content;font-size:17px}.touch #prompt{bottom:calc(28px + var(--b)*var(--rows) + 8px*(var(--rows) - 1));white-space:nowrap}
+@media(min-aspect-ratio:1/1){.touch{--rows:2}.touch #toast{top:auto;bottom:14px;max-width:min(660px,100vw - 460px);padding:6px 20px;line-height:1.25}.touch #prompt{bottom:100px}#act{grid-template-columns:repeat(3,var(--b));grid-template-areas:". fire use" "roll sword jump"}}
 @media(max-width:700px),(max-height:480px){#hearts svg{width:23px}#top{left:12px;top:10px;gap:5px}#right{right:12px;top:10px;font-size:18px}#loot{font-size:18px;gap:12px}dl{font-size:15px;gap:3px 12px}#title{gap:12px}#title p{font-size:16px}#title::before{background:#04091aa8}}
 .touch dl{display:none}@media(max-height:560px){h1{font-size:15vh}#title{gap:10px}#title p{max-width:46ch}}
 </style>
@@ -55,8 +61,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;font-size:1
   <div id="boss">Королева Чёрного Шипа<i><span id="bossbar"></span></i></div>
   <div id="banner"></div><div id="prompt"></div><div id="toast" role="status"></div>
   <div id="pad">
-    <button data-k="left" style="left:16px;bottom:52px" aria-label="Влево">◀</button><button data-k="right" style="left:138px;bottom:52px" aria-label="Вправо">▶</button><button data-k="up" style="left:77px;bottom:92px" aria-label="Вверх">▲</button><button data-k="down" style="left:77px;bottom:16px" aria-label="Вниз">▼</button>
-    <button data-k="sword" style="right:88px;bottom:16px">Меч</button><button data-k="jump" style="right:16px;bottom:52px">Прыг</button><button data-k="fire" style="right:88px;bottom:92px">Огонь</button><button data-k="roll" style="right:160px;bottom:40px">Рывок</button><button data-k="use" style="right:16px;bottom:128px">Взять</button>
+    <div id="move"><button data-k="left" style="grid-area:l" aria-label="Влево">◀</button><button data-k="up" style="grid-area:u" aria-label="Вверх">▲</button><button data-k="down" style="grid-area:d" aria-label="Вниз">▼</button><button data-k="right" style="grid-area:r" aria-label="Вправо">▶</button></div>
+    <div id="act"><button data-k="use" style="grid-area:use">Взять</button><button data-k="fire" style="grid-area:fire">Огонь</button><button data-k="roll" style="grid-area:roll">Рывок</button><button data-k="sword" style="grid-area:sword">Меч</button><button data-k="jump" style="grid-area:jump">Прыг</button></div>
   </div>
 </div>
 <section class="screen" id="title">
