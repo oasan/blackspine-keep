@@ -10,11 +10,11 @@ const BACK = -4, FRONT = 1.7;
 const ROOMS = [['entry', 0.785], ['stone', 0.8], ['garden', 0.715], ['vault', 0.785], ['ritual', 0.773], ['crypt', 0.785], ['prison', 0.762]];
 const GLOW = [0.5, 0.62, 0.62, 0.5, 0.95, 0.05, 0.6];
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const between = (a, b) => a + rnd() * (b - a);
+export const between = (a, b) => a + rnd() * (b - a);
 
-const place = (g, x, y, z, rx = 0, ry = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
+export const place = (g, x, y, z, rx = 0, ry = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
 // UV по мировым координатам, чтобы кладка не тянулась; tint — цвет вершин
-function finish(g, tile = 3.4, tint = 1, shift = 0) {
+export function finish(g, tile = 3.4, tint = 1, shift = 0) {
   g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), c = new Float32Array(p.count * 3).fill(tint);
   for (let i = 0; i < p.count; i++) {
     const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)), x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -22,8 +22,8 @@ function finish(g, tile = 3.4, tint = 1, shift = 0) {
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
-const box = (w, h, d, x, y, z, tile, tint, shift) => finish(place(new THREE.BoxGeometry(w, h, d), x, y, z), tile, tint, shift);
-function stone(w, h, d, x, y, z, rough = 0.05, tint = 1) {      // камень с неровными гранями
+export const box = (w, h, d, x, y, z, tile, tint, shift) => finish(place(new THREE.BoxGeometry(w, h, d), x, y, z), tile, tint, shift);
+export function stone(w, h, d, x, y, z, rough = 0.05, tint = 1) {      // камень с неровными гранями
   const g = new THREE.BoxGeometry(w, h, d, 2, 2, 1), p = g.attributes.position, seen = new Map();
   for (let i = 0; i < p.count; i++) {
     const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join(); if (!seen.has(k)) seen.set(k, [between(-rough, rough), between(-rough, rough), between(-rough, rough)]);
@@ -32,8 +32,8 @@ function stone(w, h, d, x, y, z, rough = 0.05, tint = 1) {      // камень 
   g.computeVertexNormals(); return finish(place(g, x, y, z), 3.4, tint, rnd());
 }
 
-export function buildTower(scene) {
-  const mats = {
+export function makeMats() {
+  return {
     wall: new THREE.MeshStandardMaterial({ map: tex.wall, bumpMap: tex.wall, bumpScale: 3, roughness: 0.92, vertexColors: true, color: 0xb9bfd0 }),
     floor: new THREE.MeshStandardMaterial({ map: tex.floor, bumpMap: tex.floor, bumpScale: 3, roughness: 0.62, metalness: 0.05, vertexColors: true, color: 0xd8dcea }),
     wood: new THREE.MeshStandardMaterial({ map: tex.wood, bumpMap: tex.wood, bumpScale: 2, roughness: 0.85, vertexColors: true, color: 0xe8c9a8 }),
@@ -43,6 +43,10 @@ export function buildTower(scene) {
     clay: new THREE.MeshStandardMaterial({ color: 0x9a5a3a, roughness: 0.8 }),
     dark: new THREE.MeshBasicMaterial({ color: 0x03050a })
   };
+}
+
+export function buildTower(scene) {
+  const mats = makeMats();
   const t = { mats, floors: [], torches: [], portals: [], blades: [], spikes: [], chests: [], pots: [], banners: [], sky: null };
 
   for (let k = 0; k < FLOORS; k++) {

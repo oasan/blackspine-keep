@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Побег из Blackspine</title>
+<meta name="claude:search" content="Мобильная игра-раннер на двух кнопках в тёмном фэнтези: рыцарь сам бежит вверх по бесконечной готической башне, игрок прыгает, рубит мечом и жжёт факелом паутину, а снизу ползёт Королева пауков. Two-button endless runner, vertical tower climb with a knight and spiders.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050a16"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/*FONTS*/
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#050a16;color:#e9e2d2;font:18px/1.4 Forum,Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body{--t:max(12px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+#game,#pad,#hurtveil,#danger{position:fixed;inset:0;width:100%;height:100%}#game{display:block}
+#hurtveil,#danger{pointer-events:none;opacity:0;background:radial-gradient(transparent 35%,#8c0505)}#danger{background:linear-gradient(transparent 55%,#7a10a8cc);transition:opacity .2s}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.main{min-width:230px;min-height:60px;padding:10px 30px;font-size:25px;color:#1a0c04;background:linear-gradient(#ffc873,#d9772a);border:0;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)}.main:active{filter:brightness(1.2)}
+.ghost{min-height:48px;padding:8px 20px;background:#0b1326c0;border:1px solid #5a6a90;border-radius:3px}
+:focus-visible{outline:2px solid #ffc873;outline-offset:2px}
+.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:var(--t) 22px var(--b);background:radial-gradient(#050a16aa,#03060ef0)}
+.screen h2{font-weight:400;font-size:34px;line-height:1.1;margin:0}.screen p{margin:0;text-wrap:balance;max-width:34ch}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#title{justify-content:flex-end;padding-bottom:calc(var(--b) + 5vh);background-size:cover;background-position:72% 50%}#title::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 20%,#04091af2 72%)}#title>*{position:relative}
+h1{font-weight:400;font-size:clamp(46px,14vw,84px);line-height:.92;margin:0;color:#f6e6c4;text-shadow:0 0 44px #ff8a3088,0 4px 10px #000}h1 small{display:block;font-size:.5em}
+#loading{width:240px}#loading i{display:block;height:5px;margin-top:8px;background:#26345c}#bar{display:block;height:100%;width:0;background:#ffb050}
+#best{color:#b9c4e2;min-height:1.4em}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;text-shadow:0 2px 5px #000,0 0 3px #000}#hud::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--t) + 100px);background:linear-gradient(#03060ed0,transparent)}[data-mode=title] #hud,[data-mode=title] #pad,[data-mode=over] #hud{display:none}
+#hearts{position:absolute;left:14px;top:calc(var(--t) + 6px);display:flex;gap:4px}#hearts svg{width:27px;fill:#e2263a;stroke:#ffb0a0;stroke-width:1.3}#hearts .off{fill:#0a0f1ecc;stroke:#6a7494}
+#loot{position:absolute;left:15px;top:calc(var(--t) + 38px);color:#ffd592;font-size:21px;display:flex;gap:6px;align-items:center}#loot i{width:16px;height:16px;border-radius:50%;background:#e8a530;border:2px solid #ffe09a}
+#where{position:absolute;left:0;right:0;top:var(--t);text-align:center;line-height:1;font-size:15px;color:#b9c4e2}#floor{display:block;font-size:54px;color:#f6e6c4}
+#pauseBtn{position:absolute;right:12px;top:var(--t);pointer-events:auto;width:48px;height:48px;background:#0b132699;border:1px solid #5a6a90;border-radius:3px;font:700 15px sans-serif;letter-spacing:2px;padding:0 0 0 2px}
+#pad{z-index:2;touch-action:none}
+.key{position:absolute;bottom:var(--b);width:84px;height:84px;border-radius:50%;border:1px solid #8a9ac8;background:#0b132680;display:grid;place-items:center;transition:background .1s,transform .1s}.key svg{width:42px;fill:none;stroke:#e9e2d2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#jump{left:20px}#act{right:20px}.key.on{background:#c0742ecc;transform:scale(.93)}.key.call{border-color:#ffc873;animation:call .7s infinite alternate}@keyframes call{to{box-shadow:0 0 0 10px #ffb05055,0 0 26px #ffb050}}
+#hint{position:absolute;left:50%;bottom:calc(var(--b) + 104px);translate:-50% 8px;width:max-content;max-width:min(92vw,380px);padding:9px 18px;text-align:center;font-size:19px;line-height:1.25;white-space:pre-line;text-wrap:balance;background:#050a16d9;border:1px solid #c08a48;border-radius:3px;opacity:0;transition:.15s}#hint.on{opacity:1;translate:-50% 0}
+#banner{position:absolute;left:0;right:0;top:21vh;text-align:center;font-size:46px;line-height:1;opacity:0;color:#f6e6c4}#banner small{display:block;font-size:20px;color:#ffc873;margin-bottom:6px}#banner.on{animation:ban 1.8s ease both}@keyframes ban{0%{opacity:0;scale:.9}15%,65%{opacity:1;scale:1}100%{opacity:0}}
+#score{font-size:120px;line-height:.9;color:#f6e6c4}#record{color:#b9c4e2;font-size:22px}#record.new{color:#ffc873;font-size:30px}#over .main{pointer-events:none;display:grid;place-items:center;margin-top:12px}
+@media(max-height:480px){#title{gap:8px;padding-bottom:var(--b)}h1{font-size:15vh}#score{font-size:80px}.screen{gap:8px}#hint{bottom:var(--b)}}
+@media(prefers-reduced-motion:reduce){.key.call{animation:none;box-shadow:0 0 0 6px #ffb05088}}
+</style>
+</head>
+<body data-mode="title">
+<canvas id="game" aria-label="Игровое поле"></canvas>
+<div id="danger"></div><div id="hurtveil"></div>
+<div id="pad">
+  <div class="key" id="jump"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 11l7-7 7 7"/></svg></div>
+  <div class="key" id="act"><svg viewBox="0 0 24 24"><path d="M20 3l-1 5-9 9-3-3 9-9zM5 12l7 7M8 16l-5 5"/></svg></div>
+</div>
+<div id="hud">
+  <div id="hearts" role="img"></div><div id="loot"><i></i><span id="coins">0</span></div>
+  <div id="where"><span id="floor">1</span>этаж</div><button id="pauseBtn" aria-label="Пауза">II</button>
+  <div id="banner"></div><div id="hint" role="status"></div>
+</div>
+<section class="screen" id="title">
+  <h1><small>Побег из</small>Blackspine</h1>
+  <p>Королева пауков ползёт следом. Бегите вверх.</p>
+  <div id="loading"><span id="load">Башня пробуждается…</span><i><span id="bar"></span></i></div>
+  <button class="main" id="start" hidden>Бежать</button>
+  <div id="best"></div>
+</section>
+<section class="screen" id="pause" hidden><h2>Пауза</h2><button class="main" id="resume">Продолжить</button><div class="row"><button class="ghost" id="mute">Звук: вкл</button><button class="ghost" id="restart">Начать заново</button></div><p>Слева — прыжок. Справа — меч, а если держать, факел.</p></section>
+<section class="screen" id="over" hidden><h2 id="cause"></h2><div>Вы добрались до этажа</div><div id="score"></div><div id="record"></div><p id="stats"></p><div class="main">Ещё раз</div></section>
+<script>/*GAME*/</script>
+</body>
+</html>

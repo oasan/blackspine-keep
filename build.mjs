@@ -17,13 +17,18 @@ for (const [name, [src, q, width]] of Object.entries(ART)) {
   if (existsSync(to) && statSync(to).mtimeMs > statSync(from).mtimeMs) continue;
   execFileSync('cwebp', ['-quiet', '-q', String(q), '-alpha_q', '90', ...(width ? ['-resize', String(width), '0'] : []), from, '-o', to]);
 }
-const result = await build({
-  entryPoints: ['src/main.mjs'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022',
-  loader: { '.webp': 'dataurl', '.woff2': 'dataurl' }, logLevel: 'warning'
-});
 const font = f => `data:font/woff2;base64,${readFileSync(`node_modules/@fontsource/forum/files/forum-${f}-400-normal.woff2`).toString('base64')}`;
-const html = readFileSync('src/page.html', 'utf8')
-  .replace('/*FONTS*/', () => `@font-face{font-family:Forum;src:url(${font('latin')})}@font-face{font-family:Forum;src:url(${font('cyrillic')});unicode-range:U+0400-04FF,U+2116}`)
-  .replace('/*GAME*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'));
-writeFileSync('index.html', html);
-console.log(`index.html — ${(html.length / 1048576).toFixed(1)} МБ`);
+// Две игры из одних деталей: «node build.mjs escape» соберёт только «Побег»
+const PAGES = { index: ['src/main.mjs', 'src/page.html'], escape: ['src/escape/main.mjs', 'src/escape/page.html'] };
+for (const [name, [entry, page]] of Object.entries(PAGES)) {
+  if (process.argv[2] && process.argv[2] !== name) continue;
+  const result = await build({
+    entryPoints: [entry], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022',
+    loader: { '.webp': 'dataurl', '.woff2': 'dataurl' }, logLevel: 'warning'
+  });
+  const html = readFileSync(page, 'utf8')
+    .replace('/*FONTS*/', () => `@font-face{font-family:Forum;src:url(${font('latin')})}@font-face{font-family:Forum;src:url(${font('cyrillic')});unicode-range:U+0400-04FF,U+2116}`)
+    .replace('/*GAME*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'));
+  writeFileSync(`${name}.html`, html);
+  console.log(`${name}.html — ${(html.length / 1048576).toFixed(1)} МБ`);
+}
