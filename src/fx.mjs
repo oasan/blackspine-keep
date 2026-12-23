@@ -153,7 +153,7 @@ export class Trail {
       const L = this.pts[0], len = tip.distanceTo(base); if (L) for (let i = 1; i < 5; i++) { const b = L.base.clone().lerp(base, i / 5), d = L.tip.clone().sub(L.base).lerp(tip.clone().sub(base), i / 5).setLength(len); this.pts.unshift({ base: b, tip: b.clone().add(d), t: dt * (1 - i / 5) }); }
       this.pts.unshift({ base: base.clone(), tip: tip.clone(), t: 0 });
     }
-    this.pts.forEach((p, i) => p.t += i ? dt : 0); this.pts = this.pts.filter(p => p.t < 0.13).slice(0, this.n);
+    this.pts.forEach((p, i) => p.t += i || !on ? dt : 0); this.pts = this.pts.filter(p => p.t < 0.13).slice(0, this.n);
     const pos = this.geo.attributes.position.array, a = this.geo.attributes.a.array;
     for (let i = 0; i < this.n; i++) {
       const p = this.pts[Math.min(i, this.pts.length - 1)]; if (!p) break;
