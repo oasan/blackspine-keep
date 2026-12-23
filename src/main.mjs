@@ -12,6 +12,8 @@ import { buildTower, itemMesh } from './tower.mjs';
 import { Hero, Spider } from './puppets.mjs';
 import { clock, flame, glowSprite, webMesh, Particles, Trail } from './fx.mjs';
 import { initAudio, play, setFire, mood, toggleMute, suspend } from './audio.mjs';
+import { TIERS, ORDER, pickTier, Watch, easier } from './gfx.mjs';
+import { dress, syncTwins } from './lite.mjs';
 
 const $ = id => document.getElementById(id), lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (a, b, r, dt) => lerp(a, b, 1 - Math.exp(-r * dt));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,11 +44,51 @@ const grade = new ShaderPass({
   c*=1.-smoothstep(.32,.88,r)*(.62+dark*.25);c=mix(c,vec3(.55,.02,.02),hurt*smoothstep(.2,.75,r)*.75);c+=(h(vUv+fract(t))-.5)*.022;gl_FragColor=vec4(c*(1.-fade),1.);}`
 }); composer.addPass(grade);
 
-let quality = Math.min(devicePixelRatio, 1.75);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(quality); composer.setSize(w, h); camera.aspect = w / h; if (w > h && document.body.classList.contains('touch')) camera.setViewOffset(w, h, 0, h * .11, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); if (glow) glow.scale.value = shine.scale.value = h * quality / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+let quality = Math.min(devicePixelRatio, 1), gfx = TIERS.low;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(gfx.post ? quality : 1); composer.setSize(gfx.post ? w : 4, gfx.post ? h : 4); camera.aspect = w / h; if (w > h && document.body.classList.contains('touch')) camera.setViewOffset(w, h, 0, h * .11, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); if (glow) glow.scale.value = shine.scale.value = h * quality / (2 * Math.tan(camera.fov * Math.PI / 360)); }
 let glow, shine, tower, hero, trail, spiders = new Map(), items = new Map(), shots = new Map(), webs = [], webFires = [];
 let state = createWorld(), mode = 'title', time = 0, stop = 0, shake = 0, hurt = 0, fade = 1, dangerT = 0, flash = 0;
 const cam = { x: -6, y: 4, look: 0, zoom: 1 };
+
+// ——— Уровень графики ———
+let tierName = 'low', choice = 'auto', autoPick = null, blobs = [], halos = []; const watch = new Watch(); try { const v = localStorage.getItem('blackspine-gfx'); if (TIERS[v]) choice = v; } catch {}
+function applyTier(name, scale = 1) {
+  const T = gfx = TIERS[tierName = name]; quality = Math.max(T.min, Math.min(devicePixelRatio, T.pr) * scale);
+  moon.castShadow = T.moon > 0; if (T.moon && moon.shadow.mapSize.x !== T.moon) moon.shadow.mapSize.set(T.moon, T.moon); if (moon.shadow.map && moon.shadow.map.width !== T.moon) { moon.shadow.map.dispose(); moon.shadow.map = null; }
+  heroLight.castShadow = false; if (!T.heroShadow && heroLight.shadow.map) { heroLight.shadow.map.dispose(); heroLight.shadow.map = null; }
+  fxLight.visible = T.fx; pool.forEach((o, i) => { o.l.visible = i < T.torches; if (i >= T.torches) { o.src = null; o.k = 0; } });
+  for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== T.samples) { t.samples = T.samples; t.dispose(); }
+  dress(scene, T.lite); syncTwins(); scene.traverse(o => { const m = o.material; if (m?.isShaderMaterial && m.fragmentShader.includes('fbm(vec2 p)') && m.defines?.OCT !== T.oct) { m.defines = { ...m.defines, OCT: T.oct }; m.needsUpdate = true; } });
+  webs.forEach(w => w.children.forEach((m, i) => m.visible = i < T.webs)); glow.keep = shine.keep = T.sparks; blobs.forEach(b => b.visible = false); halos.forEach(h => h.visible = T.lite); renderer.toneMappingExposure = T.lite ? 1.75 : 1.25;
+  $('vignette').hidden = T.post; $('veil').style.opacity = $('hurtveil').style.opacity = 0; resize(); watch.reset(); label();
+}
+function draw() {
+  if (gfx.post) return composer.render();
+  syncTwins(); renderer.setRenderTarget(null); renderer.render(scene, camera);
+  for (const [id, v] of [['veil', fade], ['hurtveil', hurt * 0.8]]) { const o = v < 0.01 ? '0' : v.toFixed(2), s = $(id).style; if (s.opacity !== o) s.opacity = o; }
+}
+// Рисуем несколько кадров подряд и дожидаемся видеокарты: чтение пикселя не вернётся, пока кадр не готов
+function measure(name) {
+  applyTier(name); heroLight.castShadow = gfx.heroShadow; const gl = renderer.getContext(), px = new Uint8Array(4), list = [], from = performance.now();
+  const frame = () => { const t = performance.now(); draw(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+  frame(); const begin = performance.now(); while (list.length < 3 || (list.length < 10 && performance.now() - begin < 250)) list.push(frame());
+  const ms = list.sort((a, b) => a - b)[list.length >> 1]; if (debug) console.log(`gfx ${name}: ${ms.toFixed(1)} мс, всего ${(performance.now() - from).toFixed(0)}`); return ms;
+}
+function setChoice(c) {
+  choice = c; if (c === 'auto') { autoPick ||= pickTier(measure); applyTier(autoPick.tier, autoPick.scale); } else applyTier(c);
+}
+function label() { $('gfx').textContent = `Графика: ${choice === 'auto' ? `авто (${gfx.name})` : gfx.name}`; }
+$('gfx').onclick = () => { const all = ['auto', ...ORDER]; setChoice(all[(all.indexOf(choice) + 1) % all.length]); try { localStorage.setItem('blackspine-gfx', choice); } catch {} syncScene(0.001); draw(); };
+function tooSlow() {
+  const e = easier(tierName, quality, choice === 'auto'); if (!e) return;
+  if (e.tier !== tierName) { applyTier(e.tier); if (autoPick) autoPick = { tier: e.tier, scale: 1 }; } else { quality = e.quality; resize(); if (autoPick && choice === 'auto') autoPick.scale = quality / Math.min(devicePixelRatio, gfx.pr); watch.reset(); }
+}
+// Вместо настоящих теней на низкой графике — мягкие пятна под ногами
+function syncBlobs() {
+  let n = 0; const put = (x, y, z, w, a) => { const b = blobs[n++]; if (!b || a <= 0) return; b.visible = true; b.position.set(x, y + 0.03, z); b.scale.set(w, w * 0.55, 1); b.material.opacity = a; }, p = state.player, y = p.ground ? p.y : floorY(p.floor);
+  blobs.forEach(b => b.visible = false); if (!p.climb && p.y >= y - 0.05) put(p.x, y, 0, 1.7, 0.75 - (p.y - y) * 0.2);
+  for (const [e, s] of spiders) if (s.root.visible && e.hp > 0) { const g = floorY(e.floor); put(e.x, g, 0, 4.2 * e.scale, 0.8 - Math.max(0, e.y - g) * 0.18); }
+}
 
 // ——— Ввод ———
 const KEYS = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', Space: 'jump', KeyJ: 'sword', KeyX: 'sword', KeyF: 'fire', KeyK: 'fire', KeyE: 'use', ShiftLeft: 'roll', ShiftRight: 'roll', KeyL: 'roll' };
@@ -94,7 +136,7 @@ const ON = {
 
 function syncEnemies(reset) {
   if (reset) { for (const s of spiders.values()) s.dispose(); spiders.clear(); }
-  for (const e of state.enemies) if (!spiders.has(e) && !(e.hp <= 0 && e.dead > 3)) spiders.set(e, new Spider(scene, e));
+  for (const e of state.enemies) if (!spiders.has(e) && !(e.hp <= 0 && e.dead > 3)) { const s = new Spider(scene, e); if (gfx.lite) dress(s.root, true); spiders.set(e, s); }
 }
 
 function syncScene(dt) {
@@ -104,8 +146,8 @@ function syncScene(dt) {
 
   syncEnemies(); for (const [e, s] of spiders) { const vis = Math.abs(e.floor - p.floor) <= 1 || Math.abs(e.y - cam.y) < 9; s.root.visible = vis; if (vis) s.update(dt, time); else if (s.thread) s.thread.visible = false; if (e.hp <= 0 && e.dead > 3.5) { s.dispose(); spiders.delete(e); } if (e.burning && Math.random() < dt * 40) shine.add({ x: e.x + Math.random() * 2 - 1, y: e.y + Math.random(), z: 0.4, vy: 2.5, life: 0.6, size: 0.12, color: [3, 1, 0.2] }); }
 
-  for (const i of state.items) { let m = items.get(i); if (i.taken) { if (m) { scene.remove(m); items.delete(i); } continue; } if (!m) { m = itemMesh(i.kind, tower.mats); scene.add(m); items.set(i, m); } m.visible = Math.abs(i.y - cam.y) < 9; m.position.set(i.x, i.y + (i.loose ? 0 : Math.sin(time * 2.4 + i.x) * 0.08), 0.1); m.userData.spin.rotation.y = time * (i.kind === 'heart' ? 1.4 : 2.4) + i.x; }
-  for (const b of state.shots) if (!shots.has(b)) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 1), new THREE.MeshStandardMaterial({ color: 0xe8e0ff, emissive: 0x6a40a0, emissiveIntensity: 1 })); m.add(glowSprite(0xb070ff, 1.4, 0.5)); scene.add(m); shots.set(b, m); }
+  for (const i of state.items) { let m = items.get(i); if (i.taken) { if (m) { scene.remove(m); items.delete(i); } continue; } if (!m) { m = itemMesh(i.kind, tower.mats); if (gfx.lite) dress(m, true); scene.add(m); items.set(i, m); } m.visible = Math.abs(i.y - cam.y) < 9; m.position.set(i.x, i.y + (i.loose ? 0 : Math.sin(time * 2.4 + i.x) * 0.08), 0.1); m.userData.spin.rotation.y = time * (i.kind === 'heart' ? 1.4 : 2.4) + i.x; }
+  for (const b of state.shots) if (!shots.has(b)) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 1), new THREE.MeshStandardMaterial({ color: 0xe8e0ff, emissive: 0x6a40a0, emissiveIntensity: 1 })); m.add(glowSprite(0xb070ff, 1.4, 0.5)); if (gfx.lite) dress(m, true); scene.add(m); shots.set(b, m); }
   for (const [b, m] of shots) { if (!state.shots.includes(b)) { scene.remove(m); shots.delete(b); continue; } m.position.set(b.x, b.y, 0.1); m.rotation.x = m.rotation.y = b.t * 9; if (Math.random() < 0.5) glow.add({ x: b.x, y: b.y, life: 0.4, size: 0.18, color: [0.7, 0.65, 0.9], alpha: 0.4 }); }
 
   let burning = 0;
@@ -125,16 +167,16 @@ function syncScene(dt) {
   for (const b of tower.banners) { const a = b.m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const y = b.base[i * 3 + 1], k = (1.85 - y) / 3.7; a.setX(i, b.base[i * 3] + Math.sin(time * 1.6 + k * 3) * k * b.wind); a.setZ(i, Math.sin(time * 2.2 + b.base[i * 3] * 3 + k * 5) * k * b.wind * 0.8); } a.needsUpdate = true; b.m.geometry.computeVertexNormals(); }
   const queen = state.enemies.find(e => e.kind === 'queen'), sealed = queen.hp > 0 || !state.key; for (const q of tower.portals) { const k = q.exit && sealed ? -0.2 : 1; q.s.material.uniforms.power.value = damp(q.s.material.uniforms.power.value, k, 2, dt); q.gl.material.opacity = (0.28 + Math.sin(time * 2) * 0.05) * (k > 0 ? 1 : 0.3); if (k > 0 && Math.abs(q.floor - p.floor) < 2 && Math.random() < dt * 14) { const a = Math.random() * 6.28; shine.add({ x: q.x + Math.cos(a) * 0.9, y: q.y + Math.sin(a) * 1.6, z: -2.3, vx: -Math.cos(a) * 0.5, vy: 0.6, vz: 0.8, life: 1.6, size: 0.07, color: q.exit ? [3, 1.7, 0.5] : [1.5, 0.7, 3] }); } }
 
-  // Свет: четыре ближайших источника плавно передают друг другу лампы
-  const want = tower.torches.map(t => ({ t, d: Math.abs(t.x - cam.x) + Math.abs(t.y - p.y - 1) * 1.8 + (t.floor === p.floor ? 0 : 3) })).sort((a, b) => a.d - b.d).slice(0, 4).map(o => o.t);
-  for (const l of pool) { const keep = want.includes(l.src); if (!keep && l.k < 0.03) { l.src = want.find(t => !pool.some(o => o.src === t)) || null; if (l.src) { l.l.position.set(l.src.x, l.src.y, l.src.z); l.l.color.set(l.src.color || 0xff9a4a); } } l.k = damp(l.k, keep ? 1 : 0, 7, dt); const n = l.src ? l.src.x * 3 : 0; l.l.intensity = l.k * (l.src?.portal ? 26 : 34) * (0.88 + 0.08 * Math.sin(time * 11 + n) + 0.06 * Math.sin(time * 23.7 + n * 2)); }
+  // Свет: ближайшие источники плавно передают друг другу лампы
+  const want = tower.torches.map(t => ({ t, d: Math.abs(t.x - cam.x) + Math.abs(t.y - p.y - 1) * 1.8 + (t.floor === p.floor ? 0 : 3) })).sort((a, b) => a.d - b.d).slice(0, gfx.torches).map(o => o.t);
+  for (const l of pool) { if (!l.l.visible) continue; const keep = want.includes(l.src); if (!keep && l.k < 0.03) { l.src = want.find(t => !pool.some(o => o.src === t)) || null; if (l.src) { l.l.position.set(l.src.x, l.src.y, l.src.z); l.l.color.set(l.src.color || 0xff9a4a); } } l.k = damp(l.k, keep ? 1 : 0, 7, dt); const n = l.src ? l.src.x * 3 : 0; l.l.intensity = l.k * (l.src?.portal ? 26 : 34) * (gfx.lite ? 1.6 : 1) * (0.88 + 0.08 * Math.sin(time * 11 + n) + 0.06 * Math.sin(time * 23.7 + n * 2)); }
   for (const t of tower.torches) if (!t.portal && Math.abs(t.floor - p.floor) < 2 && Math.random() < dt * 4) shine.add({ x: t.x, y: t.y, z: t.z - 0.4, vx: Math.random() * 0.6 - 0.3, vy: 1.2 + Math.random(), life: 1.3, size: 0.035 + Math.random() * 0.04, color: [3, 1.1, 0.25] });
-  const F = hero.flameHolder.position, tl = hero.flameScale; heroLight.position.set(F.x, F.y + 0.25, F.z + 0.75); heroLight.intensity = tl * (dark ? 46 : 30) * (0.9 + 0.07 * Math.sin(time * 13) + 0.05 * Math.sin(time * 29)); heroLight.castShadow = tl > 0.05; if (p.torch && Math.random() < dt * 26) shine.add({ x: F.x, y: F.y + 0.2, z: F.z, vx: -p.vx * 0.05 + Math.random() - 0.5, vy: 1.4 + Math.random() * 1.4, life: 0.9, size: 0.04 + Math.random() * 0.05, color: [3, 1.1, 0.25] });
+  const F = hero.flameHolder.position, tl = hero.flameScale; heroLight.position.set(F.x, F.y + 0.25, F.z + 0.75); heroLight.intensity = tl * (dark ? 46 : 30) * (0.9 + 0.07 * Math.sin(time * 13) + 0.05 * Math.sin(time * 29)); heroLight.castShadow = gfx.heroShadow && tl > 0.05; if (p.torch && Math.random() < dt * 26) shine.add({ x: F.x, y: F.y + 0.2, z: F.z, vx: -p.vx * 0.05 + Math.random() - 0.5, vy: 1.4 + Math.random() * 1.4, life: 0.9, size: 0.04 + Math.random() * 0.05, color: [3, 1.1, 0.25] });
   if (burning) { const w = state.webs.find(w => w.alive && w.burn > 0); fxLight.position.set(w.x, floorY(w.floor) + 2, 1.4); fxLight.color.set(0xff7a28); flash = Math.max(flash, 34); } flash = damp(flash, 0, 7, dt); fxLight.intensity = flash;
   const k = 3 * dt; grade.uniforms.dark.value = lerp(grade.uniforms.dark.value, dark ? 1 : 0, k); const D = grade.uniforms.dark.value, roof = p.floor === FLOORS - 1 ? 1 : 0; hemi.intensity = lerp(0.8 + roof * 0.35, 0.035, D); moon.intensity = lerp(1.25 + roof * 0.9, 0.03, D); scene.environmentIntensity = lerp(0.17, 0.01, D);
   setFire(Math.max(p.torch ? 0.5 : 0, burning)); hero.mat.emissiveIntensity = lerp(0.42, 0.05, D); hero.farMat.emissiveIntensity = lerp(0.22, 0.02, D); for (const s of spiders.values()) if (s.e.floor === DARK_FLOOR) { s.mat.emissiveIntensity = lerp(0.5, 0.06, D); s.far.emissiveIntensity = lerp(0.2, 0.02, D); }
   if (Math.random() < dt * 14) glow.add({ x: cam.x + Math.random() * 20 - 10, y: cam.y + Math.random() * 9 - 4.5, z: Math.random() * 4 - 2.5, vx: Math.random() * 0.3 - 0.15, vy: Math.random() * 0.16 - 0.04, life: 6, size: 0.035 + Math.random() * 0.03, color: [0.75, 0.7, 0.6], alpha: D > 0.5 ? 0.05 : 0.32 });
-  glow.update(dt); shine.update(dt);
+  glow.update(dt); shine.update(dt); if (!gfx.post) syncBlobs();
 }
 
 function moveCamera(dt) {
@@ -156,7 +198,7 @@ function hud() {
   const q = state.enemies.find(e => e.kind === 'queen'), on = q.hp > 0 && q.state !== 'sleep' && p.floor === q.floor; set('boss', on, v => $('boss').classList.toggle('on', v)); if (on) $('bossbar').style.width = `${q.hp / q.maxHp * 100}%`;
 }
 
-let last = 0, slow = 0, acc = 0; const debug = location.hash === '#debug';
+let last = 0, acc = 0; const debug = location.hash === '#debug';
 function tick(dt) {
   time += dt; clock.value = time; let g = dt; if (stop > 0) { stop -= dt; g = dt * 0.06; }
   if (mode === 'play' || mode === 'dying' || mode === 'won') {
@@ -166,12 +208,11 @@ function tick(dt) {
     const alarm = state.enemies.some(e => e.hp > 0 && e.floor === state.player.floor && e.state !== 'sleep' && mode === 'play'); dangerT = damp(dangerT, alarm ? 1 : 0, alarm ? 4 : 0.6, dt); mood.danger = dangerT;
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on'); hud();
   } else if (mode === 'dead') { syncScene(dt * 0.4); moveCamera(dt); }
-  hurt = damp(hurt, 0, 4, dt); fade = damp(fade, mode === 'dead' ? 0.45 : 0, 3.5, dt); grade.uniforms.hurt.value = hurt; grade.uniforms.fade.value = fade; composer.render();
+  hurt = damp(hurt, 0, 4, dt); fade = damp(fade, mode === 'dead' ? 0.45 : 0, 3.5, dt); grade.uniforms.hurt.value = hurt; grade.uniforms.fade.value = fade; draw();
 }
 function loop(now) {
-  requestAnimationFrame(loop); const real = (now - last) / 1000; last = now; if (mode === 'title' || mode === 'pause' || document.hidden || real <= 0) return;
-  // Если кадры идут тяжело — снижаем разрешение
-  slow = real > 1 / 42 && real < 0.2 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 50 && quality > 0.8) { quality = Math.max(0.8, quality * 0.82); slow = 0; resize(); }
+  requestAnimationFrame(loop); const real = (now - last) / 1000; last = now; if (document.hidden || real <= 0) return; if (mode === 'title' || mode === 'pause') return watch.idle(real);
+  if (watch.frame(real)) tooSlow();
   tick(Math.min(real, 0.05));
 }
 
@@ -179,7 +220,10 @@ function loop(now) {
   await loadAssets(v => { $('bar').style.width = `${v * 100}%`; });
   tower = buildTower(scene); glow = new Particles(scene, 700, false); shine = new Particles(scene, 900, true); hero = new Hero(scene); trail = new Trail(scene);
   state.webs.forEach(w => { const m = webMesh(); m.position.set(w.x, floorY(w.floor), 0); scene.add(m); webs.push(m); webFires.push([0, 1, 2, 3].map(() => { const f = flame(1.3); f.visible = false; scene.add(f); return f; })); });
-  resize(); addEventListener('resize', resize); tick(0.016); syncScene(0.016); moveCamera(1); composer.render();
+  for (let i = 0; i < 10; i++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex.glow, color: 0, transparent: true, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.visible = false; b.renderOrder = 1; scene.add(b); blobs.push(b); }
+  for (const t of tower.torches) if (!t.portal) { const h = glowSprite(0xff7020, 5.5, 0.42); h.position.set(t.x, t.y, t.z - 0.3); h.visible = false; tower.floors[t.floor].group.add(h); halos.push(h); }   // свечение для низкой графики
+  applyTier('low'); syncScene(0.016); moveCamera(1); addEventListener('resize', resize);
+  $('load').textContent = 'Подбираю графику…'; await new Promise(r => setTimeout(r, 60)); setChoice(choice); tick(0.016); syncScene(0.016); draw();
   $('loading').hidden = true; $('start').hidden = false; $('start').focus(); requestAnimationFrame(loop);
-  if (debug) window.__game = { scene, camera, composer, bloom, target, get state() { return state; }, get mode() { return mode; }, start, revive, held, press, tick, THREE, renderer, cam, hero, setMode: m => mode = m };
+  if (debug) window.__game = { setChoice, measure, tooSlow, get gfx() { return { tier: tierName, choice, quality, base: watch.base }; }, scene, camera, composer, bloom, target, get state() { return state; }, get mode() { return mode; }, start, revive, held, press, tick, THREE, renderer, cam, hero, setMode: m => mode = m };
 })().catch(e => { $('load').textContent = 'Не удалось запустить игру: ' + e.message; console.error(e); });

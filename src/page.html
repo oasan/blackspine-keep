@@ -16,6 +16,7 @@ button{-webkit-tap-highlight-color:transparent;font:inherit;color:inherit;cursor
 .ghost{min-height:44px;padding:8px 20px;background:#0b1326c0;border:1px solid #5a6a90;border-radius:3px}.ghost:hover,.ghost:focus-visible{background:#22305a;outline:0;border-color:#ffc873}
 .screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:20px;background:radial-gradient(#050a1688,#03060ee6)}
 .screen h2{font-weight:400;font-size:clamp(38px,7vw,72px);line-height:1;margin:0;text-shadow:0 3px 26px #000}.screen p{margin:0;max-width:46ch}
+#veil,#hurtveil{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0}#veil{background:#000}#hurtveil{background:radial-gradient(transparent 35%,#8c0505)}#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(transparent 58%,#000a1880)}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 #title{align-items:flex-start;justify-content:center;text-align:left;padding:4vh 6vw;background-size:cover;background-position:72% 50%}
 #title::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#04091af2,#04091a99 38%,transparent 62%)}#title>*{position:relative}
@@ -50,6 +51,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;font-size:1
 </head>
 <body data-mode="title">
 <canvas id="game" aria-label="Игровое поле"></canvas>
+<div id="vignette" hidden></div><div id="hurtveil"></div><div id="veil"></div>
 <div id="hud" hidden>
   <div id="top"><div id="hearts" role="img"></div>
     <div id="loot">
@@ -73,7 +75,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;font-size:1
   <dl><dt>A D</dt><dd>идти</dd><dt>W S</dt><dd>лестницы</dd><dt>Пробел</dt><dd>прыжок</dd><dt>J или мышь</dt><dd>меч, три удара подряд</dd><dt>F, держать</dt><dd>факел: свет, поджог, пугает паучат</dd><dt>Shift</dt><dd>перекат сквозь атаки</dd><dt>E</dt><dd>порталы и сундуки</dd></dl>
   <div id="best"></div>
 </section>
-<section class="screen" id="pause" hidden><h2>Пауза</h2><button class="main" id="resume">Продолжить</button><div class="row"><button class="ghost" id="mute">Звук: вкл</button><button class="ghost" id="restart">Начать заново</button></div><p>J — меч, F — факел, Shift — перекат, E — действие, M — звук</p></section>
+<section class="screen" id="pause" hidden><h2>Пауза</h2><button class="main" id="resume">Продолжить</button><div class="row"><button class="ghost" id="mute">Звук: вкл</button><button class="ghost" id="gfx">Графика: авто</button><button class="ghost" id="restart">Начать заново</button></div><p>J — меч, F — факел, Shift — перекат, E — действие, M — звук</p></section>
 <section class="screen" id="dead" hidden><h2>Башня забрала вас</h2><p>Вы очнётесь у входа на последний достигнутый этаж. Добыча останется при вас.</p><button class="main" id="revive">Подняться</button></section>
 <section class="screen" id="won" hidden><h2>Вы вырвались из башни</h2><div id="stats"></div><button class="main" id="again">Пройти ещё раз</button></section>
 <script>/*GAME*/</script>
